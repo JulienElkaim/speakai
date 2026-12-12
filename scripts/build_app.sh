@@ -37,9 +37,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 IDENTITY="${SPEAKAI_SIGN_ID:-Developer ID Application}"
-codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP" 2>&1 || \
-  { echo "⚠️  signing with '$IDENTITY' failed, falling back to ad-hoc (permissions will reset on each rebuild)"; \
-    codesign --force --sign - --identifier "$BUNDLE_ID" "$APP"; }
+if security find-identity -v -p codesigning 2>/dev/null | grep -qF -- "$IDENTITY"; then
+  codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
+else
+  echo "ℹ️  No '$IDENTITY' certificate: signing for this Mac only. That's fine; macOS will just ask for permissions again after an update."
+  codesign --force --sign - --identifier "$BUNDLE_ID" "$APP" 2>/dev/null
+fi
 
 # Replace the installed copy (stop the running one first).
 pkill -x SpeakAI 2>/dev/null && sleep 0.8 || true

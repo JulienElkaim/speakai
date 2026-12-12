@@ -20,51 +20,26 @@
 
 **You need** a Mac with Apple Silicon (M1 or later), macOS 14 or later, and about 8 GB of free disk space. 16 GB of memory is recommended.
 
-### 1. Install the tools
+### 1. Install
 
-Install Apple's Command Line Tools, which include the compiler that builds the app. You don't need them if you already have Xcode.
-
-```bash
-xcode-select --install
-```
-
-Then install [uv](https://docs.astral.sh/uv/), which manages Python for you. With [Homebrew](https://brew.sh):
+Open **Terminal**, paste this line and press Return:
 
 ```bash
-brew install uv
+curl -fsSL https://raw.githubusercontent.com/JulienElkaim/speakai/main/install.sh | bash
 ```
 
-### 2. Get SpeakAI
+It installs what's missing, downloads the AI models (about 2.6 GB), then builds and opens the app. If macOS asks to install the Command Line Tools, accept, wait for them to finish, and run the line again.
 
-Choose where the folder will live before you build: the app keeps using it, so if you move it later, repeat step 3.
+SpeakAI goes in the `SpeakAI` folder of your home folder. Keep that folder: the app needs it. **To update, run the same line again.**
 
-```bash
-git clone https://github.com/JulienElkaim/speakai.git
-cd speakai
-uv venv --python 3.13 .venv
-uv pip install --python .venv/bin/python -r requirements.txt
-.venv/bin/python scripts/download_models.py
-```
-
-The last command downloads the AI models (about 2.6 GB, only once).
-
-### 3. Build and open the app
-
-```bash
-scripts/build_app.sh
-open ~/Applications/SpeakAI.app
-```
-
-A warning about signing is normal if you don't have an Apple developer certificate. The app still works.
-
-### 4. Allow access
+### 2. Allow access
 
 macOS asks for two permissions:
 
 - **Accessibility**, for the shortcuts and for typing text. Turn SpeakAI on in System Settings › Privacy & Security › Accessibility.
 - **Microphone**, the first time you dictate.
 
-### 5. Try it
+### 3. Try it
 
 Click in any text field, press **F18**, say something in English, and press **F18** again. The first time takes a little longer, while the models load.
 
@@ -94,8 +69,7 @@ Install the voice engine once:
 
 ```bash
 brew install ffmpeg
-uv venv --python 3.13 .venv-tts
-uv pip install --python .venv-tts/bin/python -r requirements-tts.txt
+curl -fsSL https://raw.githubusercontent.com/JulienElkaim/speakai/main/install.sh | bash -s -- --voice
 ```
 
 Then:
@@ -114,8 +88,8 @@ You can also drop existing audio or video files onto the Voice Lab page. From lo
 | Problem | Solution |
 |---|---|
 | The keys do nothing | Check that SpeakAI is on in System Settings › Privacy & Security › Accessibility. |
-| It's on, but the keys still do nothing | This happens after a rebuild without a certificate. Remove SpeakAI from that list with **–**, add it again from the `Applications` folder in your home folder, and reopen the app. |
-| "Python venv not found" | The project folder was moved, or step 2 didn't finish. Repeat steps 2 and 3. |
+| It's on, but the keys still do nothing | This can happen after an update. Remove SpeakAI from that list with **–**, add it again from the `Applications` folder in your home folder, and reopen the app. |
+| "Python venv not found" | The `SpeakAI` folder was moved or deleted, or the install didn't finish. Run the install line again. |
 | The first use is slow | The models are loading. Settings › *Memory* lets you keep them loaded longer. |
 | Something else | Choose *Show server log* in the menu-bar menu. |
 
@@ -130,7 +104,7 @@ Your recordings (`voices/`) are ignored by git, so they aren't committed by acci
 ## For developers
 
 <details>
-<summary>Architecture, signing, tests and API</summary>
+<summary>Manual install, architecture, signing, tests and API</summary>
 
 ### Architecture
 
@@ -141,6 +115,45 @@ Your recordings (`voices/`) are ignored by git, so they aren't committed by acci
 | Voice Lab (Python + web page) | Recording and voice cloning with Ming-3.0 | `voicelab/` |
 
 Settings are stored in `~/Library/Application Support/SpeakAI/config.json`.
+
+### Install by hand
+
+**1. Install the tools**
+
+Install Apple's Command Line Tools, which include the compiler that builds the app. You don't need them if you already have Xcode.
+
+```bash
+xcode-select --install
+```
+
+Then install [uv](https://docs.astral.sh/uv/), which manages Python for you. With [Homebrew](https://brew.sh):
+
+```bash
+brew install uv
+```
+
+**2. Get SpeakAI**
+
+Choose where the folder will live before you build: the app keeps using it, so if you move it later, build it again.
+
+```bash
+git clone https://github.com/JulienElkaim/speakai.git
+cd speakai
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python scripts/download_models.py
+```
+
+The last command downloads the AI models (about 2.6 GB, only once).
+
+**3. Build and open the app**
+
+```bash
+scripts/build_app.sh
+open ~/Applications/SpeakAI.app
+```
+
+A warning about signing is normal if you don't have an Apple developer certificate. The app still works.
 
 ### Keep permissions between rebuilds
 
