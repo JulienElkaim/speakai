@@ -18,11 +18,17 @@
 > 🤖 **Ask your AI agent to do the setup!**
 > For example: *"Set up https://github.com/JulienElkaim/speakai on my Mac by following the Get started section of its README. Tell me when I need to do something myself."*
 
-**You need** a Mac with Apple Silicon (M1 or later), macOS 14 or later, and about 5 GB of free disk space, plus Xcode. 16 GB of memory is recommended.
+**You need** a Mac with Apple Silicon (M1 or later), macOS 14 or later, and about 8 GB of free disk space. 16 GB of memory is recommended.
 
 ### 1. Install the tools
 
-Install [Xcode](https://apps.apple.com/app/xcode/id497799835) from the App Store and open it once, then install [uv](https://docs.astral.sh/uv/) (it manages Python for you). With [Homebrew](https://brew.sh):
+Install Apple's Command Line Tools, which include the compiler that builds the app. You don't need them if you already have Xcode.
+
+```bash
+xcode-select --install
+```
+
+Then install [uv](https://docs.astral.sh/uv/), which manages Python for you. With [Homebrew](https://brew.sh):
 
 ```bash
 brew install uv
