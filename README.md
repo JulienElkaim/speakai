@@ -1,73 +1,189 @@
-# SpeakAI — local voice dictation for your Mac
+<p align="center"><img src="app/Resources/AppIcon-1024.png" width="128" alt="SpeakAI icon"></p>
 
-Press **F19** (French) or **F18** (English) → talk → press the same key again → the text is typed
-into whatever text field has focus (or copied to the clipboard if there is none).
-Everything runs on-device.
+# SpeakAI
 
-| Piece | What | Where |
-|---|---|---|
-| Menu-bar app | hotkeys, mic capture, Dynamic-Island UI, text insertion, settings | `app/` (Swift) → `build/SpeakAI.app` |
-| Inference server | Whisper large-v3-turbo (MLX) + Qwen3-4B cleanup (mlx-lm), idle auto-unload | `server/server.py`, `.venv/` |
+**Talk instead of typing, and listen instead of reading.** SpeakAI is a Mac menu-bar app for voice dictation and read-aloud, in French and English. The AI models run on your Mac: your voice and your text stay on it.
 
-## Keys
-- **F19** French · **F18** English (changeable in Settings: F13–F20)
-- Press again to stop & write · press the *other* key while listening to switch language · **Esc** cancels
+## Features
 
-## Install / rebuild
+- 🎙️ **Dictate anywhere.** Press a key, talk, press it again: the text is typed where your cursor is, or copied if no text field is active.
+- ✨ **Clean text.** A local AI removes "um" and "euh", and keeps only your final version when you correct yourself ("Monday, no wait, Tuesday").
+- 🔊 **Read aloud.** Select text in any app and press a key to hear it. French or English is detected automatically.
+- 🗣️ **Make it naturally vocal.** Optional: rewrites text for the ear before reading. Lists become sentences; code and tables are summed up.
+- 👤 **Your own voice.** Optional: record a short clip in Voice Lab and have texts read in your cloned voice.
+- 💤 **Light when idle.** The AI models are unloaded from memory when you're not using them.
+
+## Get started
+
+> 🤖 **Ask your AI agent to do the setup!**
+> For example: *"Set up https://github.com/JulienElkaim/speakai on my Mac by following the Get started section of its README. Tell me when I need to do something myself."*
+
+**You need** a Mac with Apple Silicon (M1 or later), macOS 14 or later, and about 5 GB of free disk space, plus Xcode. 16 GB of memory is recommended.
+
+### 1. Install the tools
+
+Install [Xcode](https://apps.apple.com/app/xcode/id497799835) from the App Store and open it once, then install [uv](https://docs.astral.sh/uv/) (it manages Python for you). With [Homebrew](https://brew.sh):
+
+```bash
+brew install uv
 ```
-uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -r requirements.txt
-# only for cloned voices / Voice Lab (also needs: brew install ffmpeg)
-uv venv --python 3.13 .venv-tts && uv pip install --python .venv-tts/bin/python -r requirements-tts.txt
-.venv/bin/python scripts/download_models.py     # one-time, ~4 GB
-scripts/build_app.sh                            # builds, signs, installs to ~/Applications
+
+### 2. Get SpeakAI
+
+Choose where the folder will live before you build: the app keeps using it, so if you move it later, repeat step 3.
+
+```bash
+git clone https://github.com/JulienElkaim/speakai.git
+cd speakai
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python scripts/download_models.py
+```
+
+The last command downloads the AI models (about 2.6 GB, only once).
+
+### 3. Build and open the app
+
+```bash
+scripts/build_app.sh
 open ~/Applications/SpeakAI.app
 ```
-macOS ties permissions to the app's signature. Set your own bundle id / certificate in `scripts/build.local.sh` (ignored by git, see the
-comments in `scripts/build_app.sh`); without a valid certificate the app is signed ad-hoc and permissions must be granted again after each rebuild.
 
-First launch: grant **Accessibility** (hotkeys + typing) and **Microphone**.
-Enable *Launch at login* from the menu-bar icon → Settings.
+A warning about signing is normal if you don't have an Apple developer certificate. The app still works.
 
-## Test the AI pipeline without touching the mic
+### 4. Allow access
+
+macOS asks for two permissions:
+
+- **Accessibility**, for the shortcuts and for typing text. Turn SpeakAI on in System Settings › Privacy & Security › Accessibility.
+- **Microphone**, the first time you dictate.
+
+### 5. Try it
+
+Click in any text field, press **F18**, say something in English, and press **F18** again. The first time takes a little longer, while the models load.
+
+> **On a MacBook?** Its keyboard has no F17, F18 or F19. Click the SpeakAI icon in the menu bar › **Settings…**, then click a shortcut and press the keys you prefer, for example ⌃⌥E.
+
+## Shortcuts
+
+| Key | Action |
+|---|---|
+| **F18** | Dictate in English (press again to finish) |
+| **F19** | Dictate in French (press again to finish) |
+| **F17** | Read the selected text aloud (press again to stop) |
+| **Space** | Pause or resume, while dictating or reading |
+| **Esc** | Cancel or stop |
+
+While dictating, press the other language's key to switch language. You can change the first three in Settings, where you can also turn on *Launch at login*.
+
+## Optional extras
+
+### Make it naturally vocal
+
+Turn it on in the menu-bar menu, under *Read selection aloud*. Plain sentences are read as written; only lists, code, tables, links and symbols are rewritten. A small AI model does the rewriting, so the wording can occasionally be a bit loose.
+
+### Use your own voice
+
+Install the voice engine once:
+
+```bash
+brew install ffmpeg
+uv venv --python 3.13 .venv-tts
+uv pip install --python .venv-tts/bin/python -r requirements-tts.txt
 ```
-.venv/bin/python server/server.py &            # then:
-.venv/bin/python scripts/test_pipeline.py
-```
-`SpeakAI --demo` loops the island animation; `SpeakAI --snapshot dir` renders PNGs of every state.
 
-## Files
-- Config: `~/Library/Application Support/SpeakAI/config.json` · Logs: `~/Library/Logs/SpeakAI/server.log`
+Then:
 
-## Private data
-Never committed (see `.gitignore`): `voices/` (recordings, transcripts, generated speech), `tts_samples/`, `scripts/build.local.sh`.
-Outside the project: settings and logs, in the locations above. **The server log contains the text of your dictations and rewritten readings**: don't attach it to a public issue.
+1. Open **Voice Lab** from the menu-bar menu.
+2. Record 8–15 seconds in a quiet room.
+3. Check that the transcript matches what you said, word for word.
+4. Click **Use as my French voice** or **Use as my English voice**.
 
-## Voice Lab (record clips → hear a Ming-3.0 cloned voice)
-```
-scripts/voicelab.sh            # opens http://127.0.0.1:47620 ; Ctrl-C quits and frees the memory
-```
-Record clips (8–15 s, quiet room), fix the transcript (it must match what you said word for word), tick clips and generate.
-Clips are saved in `voices/clips/<id>/` (`audio.wav` + `meta.json`); generated audio in `voices/generated/`.
-Run the standard 5-sentence test on chosen clips, scored and added to the listening page:
-```
-scripts/run_clone_test.sh c01,c03
-```
-TTS candidates and measurements: `tts_samples/index.html` (rebuild with `scripts/tts_page.py`). Bench venv: `.venv-tts`.
+The voice model (about 1.5 GB) downloads the first time you use it. Please only clone a voice with that person's permission.
 
-## Read aloud with your own voice (F17)
-Select text anywhere → **F17** (configurable) → it is read aloud; same key or Esc stops, Space pauses. French/English is detected from the text.
-- Voices: Settings → *Read aloud*. System voices, or **your cloned voices (★)** made in Voice Lab (Ming-3.0, zero-shot cloning).
-  In Voice Lab each clip has *Use as my French / English voice*; Settings → *Open Voice Lab…* starts it.
-- **Make it naturally vocal** (menu-bar menu, or Settings → *Read aloud*; off by default): a local LLM rewrites the text for the ear first.
-  Lists become sentences, code and tables are summed up, links and symbols are said in plain words; plain prose is read as is, without the LLM.
-  It reuses the dictation LLM, except when that is Spokenly Cleanup 1 (it can only clean transcripts): Qwen3-4B is then loaded (~2.5 GB, unloaded when idle).
-  Instructions: `server/vocal_prompt.txt`, examples: `VOCAL_SHOTS` in `server/server.py`. The model can only write numbers that exist in the source text.
-  Try it on a file (app running): `SpeakAI --natural-test file.txt`. If rewriting fails, the text is read as written.
-- The cloned-voice engine (`.venv-tts`, ~1.7 GB) loads on demand (~11 s cold, ~5 s warm to first sound) and unloads after the idle delay
-  chosen in Settings (default 5 min). If it fails, reading falls back to the system voice.
-- Server endpoints: `POST /vocalize` (streams rewritten sentences), `POST /tts` (streams audio; `"natural": true` rewrites first), `/tts/warmup`, `/tts/render` (used by Voice Lab).
+You can also drop existing audio or video files onto the Voice Lab page. From long files, it keeps a clean stretch of about 12 seconds.
 
-### Importing existing audio into Voice Lab
-Drag audio/video files (wav, mp3, m4a, flac, mov…) onto the Lab page, or click the zone to choose them. Language is auto-detected (or force it);
-long files are cut to a clean ~20 s stretch from "start at". Or put files in `voices/inbox/` (Settings → *Open drop folder*, or the button in the Lab):
-they are imported automatically (`fr_…` / `en_…` in the name forces the language); originals move to `inbox/done/` (or `inbox/failed/`).
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| The keys do nothing | Check that SpeakAI is on in System Settings › Privacy & Security › Accessibility. |
+| It's on, but the keys still do nothing | This happens after a rebuild without a certificate. Remove SpeakAI from that list with **–**, add it again from the `Applications` folder in your home folder, and reopen the app. |
+| "Python venv not found" | The project folder was moved, or step 2 didn't finish. Repeat steps 2 and 3. |
+| The first use is slow | The models are loading. Settings › *Memory* lets you keep them loaded longer. |
+| Something else | Choose *Show server log* in the menu-bar menu. |
+
+## Privacy
+
+Audio and text are processed on your Mac. The internet is only used to install the app and download the AI models.
+
+**The server log contains the text you dictate.** It stays on your Mac, in `~/Library/Logs/SpeakAI/`, but remove anything private before sharing it, for example in a GitHub issue.
+
+Your recordings (`voices/`) are ignored by git, so they aren't committed by accident.
+
+## For developers
+
+<details>
+<summary>Architecture, signing, tests and API</summary>
+
+### Architecture
+
+| Part | Role | Where |
+|---|---|---|
+| Menu-bar app (Swift) | Shortcuts, microphone, on-screen island, text insertion, settings | `app/` |
+| Local server (Python, MLX) | Whisper large-v3-turbo for speech, Qwen3-4B for cleanup and natural reading | `server/server.py` |
+| Voice Lab (Python + web page) | Recording and voice cloning with Ming-3.0 | `voicelab/` |
+
+Settings are stored in `~/Library/Application Support/SpeakAI/config.json`.
+
+### Keep permissions between rebuilds
+
+macOS ties permissions to the app's signature, so use a stable one. Create `scripts/build.local.sh` (ignored by git):
+
+```bash
+SPEAKAI_BUNDLE_ID="com.yourname.speakai"
+SPEAKAI_SIGN_ID="Apple Development"   # any identity from: security find-identity -v -p codesigning
+```
+
+### Test without the microphone
+
+With the app running:
+
+```bash
+.venv/bin/python scripts/test_pipeline.py                                              # dictation, using macOS voices
+~/Applications/SpeakAI.app/Contents/MacOS/SpeakAI --natural-test file.txt              # reads a file aloud in natural mode
+~/Applications/SpeakAI.app/Contents/MacOS/SpeakAI --demo                               # loops the island animation (Ctrl-C to quit)
+```
+
+### Natural reading
+
+- The instructions are in `server/vocal_prompt.txt` and the examples in `VOCAL_SHOTS` (`server/server.py`).
+- It shares the dictation model, except with Spokenly Cleanup 1, which can only clean transcripts: Qwen3-4B is then loaded as well (about 2.5 GB).
+- The model can only write digits that match a number in the source text, which prevents most wrong figures (numbers spelled out as words aren't checked).
+- If the rewrite fails, the text is read with simple cleanup, or as written.
+
+### Server API
+
+On `127.0.0.1:47615`; every request needs the header `X-SpeakAI: 1`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Status and memory use |
+| `POST /transcribe?lang=fr\|en` | Audio (float32, mono, 16 kHz) to text |
+| `POST /refine` | Clean up a transcript |
+| `POST /vocalize` | Rewrite text for the ear, streamed sentence by sentence |
+| `POST /tts` | Cloned-voice audio, streamed (`"natural": true` rewrites first) |
+| `POST /tts/render` | Cloned-voice audio to a file (used by Voice Lab) |
+| `POST /warmup`, `/tts/warmup`, `/unload` | Load or free the models |
+
+### Voice Lab files
+
+- Clips are in `voices/clips/<id>/`, generated audio in `voices/generated/`.
+- Files dropped into `voices/inbox/` are imported automatically; start the name with `fr_` or `en_` to force the language.
+- `scripts/run_clone_test.sh c01,c03` runs a 5-sentence test on the chosen clips.
+
+</details>
+
+## License
+
+SpeakAI's code is under the [MIT License](LICENSE). The AI models are downloaded separately and have their own licenses.
