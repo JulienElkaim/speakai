@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Lab</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfbfd; --fg:#1d1d1f; --mut:#6e6e73; --card:#fff; --line:#0000001a; --acc:#6b4dff; --acc2:#17b8e6; --ok:#1f9d55; --warn:#d98200; --bad:#d63a3a; --chip:#00000010; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e0e11; --fg:#f5f5f7; --mut:#a1a1a6; --card:#1a1a1f; --line:#ffffff1f; --chip:#ffffff14; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, system-ui, "SF Pro Text", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 80px; }
+  h1 { font-size: 30px; letter-spacing:-.02em; margin:0; background:linear-gradient(90deg,var(--acc),var(--acc2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:var(--mut); margin:2px 0 22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin:16px 0; }
+  h2 { font-size:17px; margin:0 0 12px; display:flex; align-items:center; gap:10px; }
+  .step { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#fff; font-size:13px; font-weight:600; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { border:0; background:transparent; color:var(--fg); padding:6px 16px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--acc); color:#fff; }
+  button.btn { border:1px solid var(--line); background:var(--chip); color:var(--fg); padding:7px 14px; border-radius:10px; font:inherit; cursor:pointer; }
+  button.btn:hover { filter:brightness(1.1); } button.btn:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--acc); color:#fff; border-color:transparent; }
+  input[type=text], textarea, select { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; }
+  textarea { resize:vertical; min-height:64px; }
+  .script { font-size:19px; line-height:1.55; padding:14px 16px; border-radius:12px; background:linear-gradient(135deg,#6b4dff14,#17b8e614); border:1px solid var(--line); margin:12px 0; }
+  .rec { display:flex; align-items:center; gap:16px; margin-top:6px; }
+  #recBtn { width:64px; height:64px; border-radius:50%; border:0; cursor:pointer; background:var(--bad); box-shadow:0 0 0 4px #d63a3a30; transition:.15s; flex:none; position:relative; }
+  #recBtn::after { content:""; position:absolute; inset:21px; background:#fff; border-radius:50%; transition:.15s; }
+  #recBtn.on { box-shadow:0 0 0 7px #d63a3a40; } #recBtn.on::after { inset:22px; border-radius:5px; }
+  #recBtn:disabled { opacity:.5; cursor:default; }
+  .meter { flex:1; min-width:160px; } .bar { height:10px; border-radius:6px; background:var(--chip); overflow:hidden; position:relative; }
+  .bar i { position:absolute; inset:0 auto 0 0; width:0; background:linear-gradient(90deg,#1f9d55,#e0b000 75%,#d63a3a); }
+  .time { font:600 22px/1 ui-monospace, SFMono-Regular, Menlo, monospace; min-width:70px; } .zone { font-size:13px; color:var(--mut); margin-top:5px; }
+  .chip { display:inline-block; padding:1px 9px; border-radius:99px; background:var(--chip); font-size:12px; margin-right:6px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); } .chip.bad { color:var(--bad); }
+  .id { font:600 13px ui-monospace, Menlo, monospace; background:var(--acc); color:#fff; padding:2px 9px; border-radius:8px; }
+  .clip { border-top:1px solid var(--line); padding:14px 0; } .clip:first-of-type { border-top:0; }
+  .clip header { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .clip header .grow { flex:1; min-width:120px; } label.sel { display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+  audio { width:100%; height:36px; } .mut { color:var(--mut); font-size:13px; } .saved { color:var(--ok); font-size:12px; margin-left:8px; opacity:0; transition:opacity .3s; }
+  .res { display:grid; grid-template-columns:1fr; gap:6px; border-top:1px solid var(--line); padding:12px 0; }
+  .res .t { font-size:14px; } .err { color:var(--bad); } .empty { color:var(--mut); padding:6px 0; }
+  .drop { border:2px dashed var(--line); border-radius:14px; padding:26px 16px; text-align:center; cursor:pointer; transition:.15s; background:linear-gradient(135deg,#6b4dff0d,#17b8e60d); }
+  .drop:hover, .drop.over { border-color:var(--acc); background:linear-gradient(135deg,#6b4dff22,#17b8e622); }
+  .drop.over { transform:scale(1.01); } .drop b { font-size:16px; }
+  input.num { width:70px; } code { background:var(--chip); padding:1px 6px; border-radius:6px; font-size:13px; }
+  details summary { cursor:pointer; color:var(--mut); font-size:13px; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Voice Lab</h1>
+  <div class="sub">Record clips of your voice, then hear how Ming-3.0 clones them. Everything stays on this Mac.</div>
+
+  <section class="card">
+    <h2><span class="step">1</span> Record a clip</h2>
+    <div class="row">
+      <div class="seg" id="langSeg"><button data-l="fr" class="on">Français</button><button data-l="en">English</button></div>
+      <button class="btn" id="nextText">↻ Another text</button>
+      <label class="row mut" style="gap:6px"><input type="checkbox" id="ns"> noise suppression</label>
+    </div>
+    <div class="script" id="script"></div>
+    <div class="row"><input type="text" id="label" placeholder="Optional name for this clip (e.g. calm, close mic, morning)" maxlength="60"></div>
+    <div class="rec">
+      <button id="recBtn" title="Record / stop"></button>
+      <div class="time" id="time">0:00</div>
+      <div class="meter"><div class="bar"><i id="lvl"></i></div><div class="zone" id="zone">Read the text above at a natural pace, then press stop. 8–15 s is ideal.</div></div>
+    </div>
+    <div class="mut" id="recStatus" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">+</span> …or import audio you already have</h2>
+    <div class="drop" id="drop"><b>Drop audio files here</b> <span class="mut">(wav, mp3, m4a, aac, flac, mov, mp4…) or click to choose</span>
+      <input type="file" id="file" multiple accept="audio/*,video/*,.m4a,.aac,.flac,.opus,.caf,.mov,.mp4" hidden></div>
+    <div class="row" style="margin-top:10px">
+      <span class="mut">Language</span>
+      <div class="seg" id="impLang"><button data-l="auto" class="on">Auto</button><button data-l="fr">Français</button><button data-l="en">English</button></div>
+      <span class="mut" style="margin-left:8px">start at</span><input type="number" class="num" id="impStart" value="0" min="0" step="1" style="width:74px"><span class="mut">s</span>
+      <span style="flex:1"></span><button class="btn" id="openInbox">📂 Open drop folder</button>
+    </div>
+    <div class="mut" id="importStatus" style="margin-top:8px"></div>
+    <div class="mut" style="margin-top:6px">Or put files in <code>voices/inbox/</code> — they are imported automatically (name a file <code>fr_…</code> or <code>en_…</code> to force the language). Long files: a clean ~12 s stretch is kept from “start at”.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span> Your clips <span class="mut" id="clipCount"></span></h2>
+    <div class="mut" id="appVoices" style="margin:-4px 0 8px"></div>
+    <div id="clips"><div class="empty">No clip yet — record one above.</div></div>
+    <div class="mut" style="margin-top:8px">Saved in <code>voices/clips/&lt;id&gt;/</code>. Later, tell Claude: <b>“use clips c01, c03”</b>.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span> Hear the voice <span class="mut" id="usingNote"></span></h2>
+    <div class="row">
+      <select id="sent" style="flex:1; min-width:260px"></select>
+      <button class="btn primary" id="genOne">Generate</button>
+      <button class="btn" id="genAll">Run the 5 standard sentences</button>
+    </div>
+    <div id="customBox" style="display:none; margin-top:10px">
+      <textarea id="customText" placeholder="Type any text…"></textarea>
+      <div class="seg" id="customLang" style="margin-top:6px"><button data-l="fr" class="on">Français</button><button data-l="en">English</button></div>
+    </div>
+    <div class="mut" id="genStatus" style="margin-top:10px">Tick one or more clips in step 2, then generate. The first generation loads the model (~30 s), then about 5 s per sentence.</div>
+    <div id="results"></div>
+  </section>
+  <div style="text-align:center; margin-top:18px"><button class="btn" id="quitLab">Quit Voice Lab (frees the memory)</button></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STD = [
+  {id:'fr1', lang:'fr', text:"Bonjour, j'ai bien reçu votre message. Je vous rappelle demain à quinze heures pour finaliser le rapport."},
+  {id:'fr2', lang:'fr', text:"Pour déployer le nouveau workflow en production, il faut d'abord valider la pull request et lancer le build."},
+  {id:'fr3', lang:'fr', text:"Il était une fois, dans un petit village de Provence, un vieil horloger qui réparait le temps."},
+  {id:'en1', lang:'en', text:"Hello, I received your message. I'll call you back tomorrow at three o'clock to finalize the report."},
+  {id:'en2', lang:'en', text:"To deploy the new workflow to production, first review the pull request, then run the build."},
+];
+const SCRIPTS = {
+  fr: ["Ce matin, j'ai relu la pull request avant le meeting de quinze heures. Le build passe enfin, mais il reste deux bugs à corriger avant de déployer en production, vendredi prochain.",
+       "Il était une fois, dans un petit village de Provence, un vieil horloger qui réparait le temps. Chaque soir, il écoutait la pluie tomber sur les tuiles et comptait les battements de son cœur.",
+       "Pouvez-vous m'envoyer le rapport avant mardi ? Il faut vérifier les chiffres du troisième trimestre, environ quarante-deux mille euros, et préparer une présentation d'une dizaine de minutes.",
+       "Le week-end dernier, nous sommes partis en randonnée dans les Alpes. Le ciel était dégagé, l'air frais, et la vue sur les sommets enneigés était absolument magnifique."],
+  en: ["This morning I reviewed the pull request before the three o'clock meeting. The build finally passes, but there are still two bugs to fix before we deploy to production next Friday.",
+       "Once upon a time, in a small village by the sea, an old clockmaker repaired time itself. Every evening he listened to the rain and counted the beats of his heart.",
+       "Could you send me the report before Tuesday? We need to check the third quarter figures, about forty-two thousand dollars, and prepare a presentation of around ten minutes.",
+       "Last weekend we went hiking in the mountains. The sky was clear, the air was cold and fresh, and the view of the snowy peaks was absolutely beautiful."]
+};
+let lang = 'fr', scriptIdx = {fr:0, en:0}, clips = [];
+let selected = new Set(JSON.parse(localStorage.getItem('vl_sel') || '[]'));
+
+/* ---------- script + language ---------- */
+function showScript(){ $('script').textContent = SCRIPTS[lang][scriptIdx[lang] % SCRIPTS[lang].length]; }
+document.querySelectorAll('#langSeg button').forEach(b => b.onclick = () => { lang = b.dataset.l; document.querySelectorAll('#langSeg button').forEach(x => x.classList.toggle('on', x===b)); showScript(); });
+$('nextText').onclick = () => { scriptIdx[lang]++; showScript(); };
+showScript();
+
+/* ---------- recording (raw PCM → WAV, no lossy codec) ---------- */
+const WORKLET = `class R extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('r',R)`;
+let ctx, stream, node, chunks = [], recording = false, t0 = 0, level = 0, peak = 0, raf = 0, workletURL = null;
+function fmt(s){ return Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0'); }
+function tick(){
+  if (!recording) return;
+  const s = (performance.now() - t0) / 1000; $('time').textContent = fmt(s);
+  const db = 20*Math.log10(Math.max(level, 1e-5)); $('lvl').style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
+  const z = $('zone');
+  z.textContent = peak > 0.98 ? '⚠ Clipping — back off from the mic' : s < 5 ? 'Keep going… (at least 5 s)' : s < 8 ? 'Good — a little more (8–15 s is ideal)' : s <= 15 ? '✓ Perfect length — stop whenever you finish the text' : 'Too long — stop now (over ~16 s the voice breaks)';
+  z.style.color = peak > 0.98 ? 'var(--bad)' : s >= 10 && s <= 22 ? 'var(--ok)' : 'var(--mut)';
+  if (s > 40) return stopRec();
+  raf = requestAnimationFrame(tick);
+}
+async function startRec(){
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:false, noiseSuppression:$('ns').checked, autoGainControl:false}});
+  } catch (e) { $('recStatus').innerHTML = '<span class="err">Microphone blocked or unavailable: ' + esc(e.message) + '. Allow it in the browser (lock icon in the address bar) and try again.</span>'; return; }
+  ctx = new AudioContext();
+  workletURL = workletURL || URL.createObjectURL(new Blob([WORKLET], {type:'application/javascript'}));
+  await ctx.audioWorklet.addModule(workletURL);
+  const src = ctx.createMediaStreamSource(stream); node = new AudioWorkletNode(ctx, 'r'); chunks = []; peak = 0; level = 0;
+  node.port.onmessage = e => { const f = e.data; chunks.push(f); let s = 0, p = 0; for (let i = 0; i < f.length; i++) { s += f[i]*f[i]; const a = Math.abs(f[i]); if (a > p) p = a; } level = Math.sqrt(s / f.length); if (p > peak) peak = p; };
+  const mute = ctx.createGain(); mute.gain.value = 0; src.connect(node); node.connect(mute); mute.connect(ctx.destination);
+  recording = true; t0 = performance.now(); $('recBtn').classList.add('on'); $('recStatus').textContent = 'Recording…'; tick();
+}
+function wavBlob(parts, sr){
+  const n = parts.reduce((a, c) => a + c.length, 0), buf = new ArrayBuffer(44 + n*2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0,'RIFF'); v.setUint32(4, 36 + n*2, true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+  let o = 44; for (const c of parts) for (let i = 0; i < c.length; i++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, c[i])) * 32767, true);
+  return new Blob([buf], {type:'audio/wav'});
+}
+async function stopRec(){
+  if (!recording) return; recording = false; cancelAnimationFrame(raf); $('recBtn').classList.remove('on'); $('lvl').style.width = '0';
+  const sr = ctx.sampleRate; node.disconnect(); stream.getTracks().forEach(t => t.stop()); await ctx.close();
+  const dur = chunks.reduce((a, c) => a + c.length, 0) / sr;
+  if (dur < 1.5) { $('recStatus').innerHTML = '<span class="err">Too short — nothing saved.</span>'; return; }
+  const blob = wavBlob(chunks, sr); $('recBtn').disabled = true; $('recStatus').textContent = 'Cleaning and transcribing… (a few seconds)';
+  try {
+    const r = await fetch('/api/clips?lang=' + lang + '&label=' + encodeURIComponent($('label').value), {method:'POST', headers:{'Content-Type':'audio/wav'}, body:blob});
+    const m = await r.json(); if (!r.ok) throw new Error(m.error || r.status);
+    $('recStatus').innerHTML = '✓ Saved as <span class="id">' + m.id + '</span> — check the transcript below, it must match what you said word for word.';
+    $('label').value = ''; selected.add(m.id); saveSel(); await loadClips(); document.getElementById('clip-' + m.id)?.scrollIntoView({behavior:'smooth', block:'center'});
+  } catch (e) { $('recStatus').innerHTML = '<span class="err">Failed: ' + esc(e.message) + '</span>'; }
+  $('recBtn').disabled = false; $('time').textContent = '0:00';
+}
+$('recBtn').onclick = () => recording ? stopRec() : startRec();
+
+/* ---------- clips ---------- */
+function saveSel(){ localStorage.setItem('vl_sel', JSON.stringify([...selected])); updateUsing(); }
+function updateUsing(){ const s = [...selected].filter(id => clips.some(c => c.id === id)); $('usingNote').textContent = s.length ? '— using ' + s.join(', ') : ''; }
+let appVoices = {fr:'', en:''};
+async function loadAppVoices(){ try { appVoices = await (await fetch('/api/app-voices')).json(); } catch (e) {} }
+function voiceName(v){ return v.startsWith('clone:') ? 'your clip ' + v.slice(6) : 'system voice'; }
+async function setAppVoice(lang, id){
+  const voice = appVoices[lang] === 'clone:' + id ? '' : 'clone:' + id;           // click again to go back to the system voice
+  const r = await fetch('/api/app-voices', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({lang, voice})});
+  if (r.ok) { appVoices = await r.json(); await loadClips(); $('genStatus').textContent = 'Saved — SpeakAI picks it up within a couple of seconds. Select text anywhere and press your read-aloud key to try it.'; }
+}
+async function loadClips(){
+  await loadAppVoices();
+  clips = await (await fetch('/api/clips')).json();
+  $('appVoices').innerHTML = 'In SpeakAI now → French: <b>' + voiceName(appVoices.fr) + '</b> · English: <b>' + voiceName(appVoices.en) + '</b>'; selected = new Set([...selected].filter(id => clips.some(c => c.id === id)));
+  $('clipCount').textContent = clips.length ? '(' + clips.length + ')' : '';
+  $('clips').innerHTML = clips.length ? clips.map(c => `
+    <div class="clip" id="clip-${c.id}">
+      <header>
+        <label class="sel"><input type="checkbox" data-sel="${c.id}" ${selected.has(c.id) ? 'checked' : ''}> test</label>
+        <span class="id">${c.id}</span><span class="chip">${c.lang.toUpperCase()}</span><span class="chip">${c.duration_s} s</span>
+        <input type="text" class="grow" data-label="${c.id}" value="${esc(c.label)}" placeholder="name (optional)">
+        <button class="btn" data-del="${c.id}">Delete</button>
+      </header>
+      <audio controls preload="none" src="/clips/${c.id}/audio.wav?v=${encodeURIComponent(c.created)}"></audio>
+      <div style="margin:8px 0 4px">${(c.hints||[]).map(h => `<span class="chip ${h.level}">${esc(h.text)}</span>`).join('')}</div>
+      <div class="row" style="margin:6px 0 8px">
+        <button class="btn ${appVoices.fr === 'clone:' + c.id ? 'primary' : ''}" data-use="fr:${c.id}">${appVoices.fr === 'clone:' + c.id ? '✓ My French voice in SpeakAI' : '★ Use as my French voice'}</button>
+        <button class="btn ${appVoices.en === 'clone:' + c.id ? 'primary' : ''}" data-use="en:${c.id}">${appVoices.en === 'clone:' + c.id ? '✓ My English voice in SpeakAI' : '★ Use as my English voice'}</button>
+      </div>
+      <textarea data-tr="${c.id}" spellcheck="false">${esc(c.transcript)}</textarea>
+      <div class="mut">Transcript used as the reference — fix any mistake, it must match the audio exactly. <span class="saved" id="saved-${c.id}">saved ✓</span></div>
+      <details><summary>Audio diagnostics</summary><div class="mut">peak ${c.peak} · clipping ${c.clipping_pct}% · noise floor ${c.noise_dbfs} dBFS · speech ${c.speech_dbfs} dBFS · SNR ${c.snr_db} dB · recorded ${c.created}</div></details>
+    </div>`).join('') : '<div class="empty">No clip yet — record one above.</div>';
+  document.querySelectorAll('[data-sel]').forEach(e => e.onchange = () => { e.checked ? selected.add(e.dataset.sel) : selected.delete(e.dataset.sel); saveSel(); });
+  document.querySelectorAll('[data-use]').forEach(e => e.onclick = () => { const [l, id] = e.dataset.use.split(':'); setAppVoice(l, id); });
+  document.querySelectorAll('[data-del]').forEach(e => e.onclick = async () => { if (confirm('Delete ' + e.dataset.del + '?')) { await fetch('/api/clips/' + e.dataset.del, {method:'DELETE'}); loadClips(); } });
+  const patch = (id, body, flash) => fetch('/api/clips/' + id, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}).then(() => { if (flash) { const s = $('saved-' + id); s.style.opacity = 1; setTimeout(() => s.style.opacity = 0, 1200); } });
+  document.querySelectorAll('[data-tr]').forEach(e => e.onchange = () => patch(e.dataset.tr, {transcript:e.value}, true));
+  document.querySelectorAll('[data-label]').forEach(e => e.onchange = () => patch(e.dataset.label, {label:e.value}, false));
+  updateUsing();
+}
+
+/* ---------- generation ---------- */
+$('sent').innerHTML = STD.map(s => `<option value="${s.id}">${s.lang.toUpperCase()} · ${esc(s.text.slice(0, 70))}…</option>`).join('') + '<option value="custom">✎ Custom text…</option>';
+$('sent').onchange = () => $('customBox').style.display = $('sent').value === 'custom' ? 'block' : 'none';
+let customLang = 'fr';
+document.querySelectorAll('#customLang button').forEach(b => b.onclick = () => { customLang = b.dataset.l; document.querySelectorAll('#customLang button').forEach(x => x.classList.toggle('on', x===b)); });
+let busy = false;
+async function generate(items){
+  const ids = [...selected].filter(id => clips.some(c => c.id === id));
+  if (!ids.length) { $('genStatus').innerHTML = '<span class="err">Tick at least one clip in step 2.</span>'; return; }
+  if (busy) return; busy = true; $('genOne').disabled = $('genAll').disabled = true;
+  let done = 0; const total = ids.length * items.length;
+  for (const it of items) for (const id of ids) {
+    $('genStatus').textContent = `Generating ${++done}/${total} (clip ${id}, ${it.lang.toUpperCase()})… the first one also loads the model (~30 s).`;
+    try {
+      const r = await fetch('/api/synth', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({clip:id, text:it.text, lang:it.lang})});
+      const m = await r.json(); if (!r.ok) throw new Error(m.error || r.status);
+      const div = document.createElement('div'); div.className = 'res';
+      div.innerHTML = `<div class="t"><span class="id">${id}</span> <span class="chip">${it.lang.toUpperCase()}</span> ${esc(it.text)}</div>
+        <audio controls src="${m.url}"></audio><div class="mut">${m.audio_s} s of audio · generated in ${m.synth_s} s${m.synth_s > m.audio_s ? ' (slower than real time)' : ''}</div>`;
+      const box = $('results'); box.insertBefore(div, box.firstChild);
+      if (done === 1) div.querySelector('audio').play().catch(() => {});
+    } catch (e) { const d = document.createElement('div'); d.className = 'res err'; d.textContent = `${id}: ${e.message}`; $('results').insertBefore(d, $('results').firstChild); }
+  }
+  $('genStatus').textContent = 'Done. Compare with the original clip in step 2 — then tell Claude which clips to keep or run the full test on.';
+  busy = false; $('genOne').disabled = $('genAll').disabled = false;
+}
+$('genOne').onclick = () => {
+  const v = $('sent').value;
+  if (v === 'custom') { const t = $('customText').value.trim(); if (!t) { $('genStatus').innerHTML = '<span class="err">Type some text first.</span>'; return; } generate([{text:t, lang:customLang}]); }
+  else generate([STD.find(s => s.id === v)]);
+};
+$('genAll').onclick = () => generate(STD);
+
+/* ---------- import: drag & drop, file picker, drop folder ---------- */
+let impLang = 'auto';
+document.querySelectorAll('#impLang button').forEach(b => b.onclick = () => { impLang = b.dataset.l; document.querySelectorAll('#impLang button').forEach(x => x.classList.toggle('on', x === b)); });
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => importFiles([...e.dataTransfer.files]));
+window.addEventListener('dragover', e => e.preventDefault());           // a file dropped beside the zone must not navigate away
+window.addEventListener('drop', e => e.preventDefault());
+$('file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+let importing = false;
+async function importFiles(files){
+  if (!files.length || importing) return; importing = true; const ids = [], errs = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    $('importStatus').textContent = `Importing ${i + 1}/${files.length}: ${f.name} … (cleaning + transcribing, a few seconds)`;
+    if (f.size > 300 * 1024 * 1024) { errs.push(`${f.name}: too large (300 MB max)`); continue; }
+    try {
+      const r = await fetch(`/api/clips/import?lang=${impLang}&name=${encodeURIComponent(f.name)}&start=${encodeURIComponent($('impStart').value || 0)}`,
+                            {method:'POST', headers:{'Content-Type': f.type || 'application/octet-stream'}, body:f});
+      const m = await r.json(); if (!r.ok) throw new Error(m.error || r.status);
+      ids.push(m.id); selected.add(m.id);
+    } catch (e) { errs.push(`${f.name}: ${e.message}`); }
+  }
+  saveSel(); await loadClips(); importing = false;
+  $('importStatus').innerHTML = (ids.length ? '✓ Imported as ' + ids.map(i => `<span class="id">${i}</span>`).join(' ') + ' — check each transcript below (it must match the audio word for word). ' : '')
+    + errs.map(e => `<span class="err">${esc(e)}</span>`).join(' ');
+  if (ids.length) document.getElementById('clip-' + ids[0])?.scrollIntoView({behavior:'smooth', block:'center'});
+}
+$('openInbox').onclick = async () => {
+  const r = await fetch('/api/inbox/open', {method:'POST'}); const m = await r.json();
+  $('importStatus').textContent = r.ok ? 'Opened the drop folder in Finder: ' + m.path : 'Could not open the folder.';
+};
+/* picks up files imported from the drop folder while the page is open */
+setInterval(async () => {
+  try {
+    const typing = ['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName);
+    const list = await (await fetch('/api/clips')).json();
+    if (!importing && !recording && !typing && list.map(c => c.id).join() !== clips.map(c => c.id).join()) {
+      const fresh = list.filter(c => !clips.some(o => o.id === c.id)).map(c => c.id); fresh.forEach(id => selected.add(id)); saveSel();
+      await loadClips(); if (fresh.length) $('importStatus').innerHTML = '✓ Imported from the drop folder: ' + fresh.map(i => `<span class="id">${i}</span>`).join(' ');
+    }
+    const inbox = await (await fetch('/api/inbox')).json();
+    const bad = (inbox.log || []).filter(l => !l.ok).slice(0, 2);
+    if (inbox.pending.length) $('importStatus').textContent = `Drop folder: ${inbox.pending.length} file(s) being imported…`;
+    else if (bad.length && !importing) $('importStatus').innerHTML = bad.map(l => `<span class="err">${esc(l.file)}: ${esc(l.error)}</span>`).join(' ');
+  } catch (e) {}
+}, 4000);
+$('quitLab').onclick = async () => {
+  if (!confirm('Quit Voice Lab? Your clips stay saved.')) return;
+  try { await fetch('/api/quit', {method:'POST'}); } catch (e) {}
+  document.body.innerHTML = '<main style="text-align:center;padding-top:120px"><h1>Voice Lab stopped</h1><p class="sub">Your clips are saved in voices/clips/. You can close this tab — reopen the Lab from SpeakAI → Settings.</p></main>';
+};
+loadClips();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Cloned-voice environment (.venv-tts): Ming-3.0 through mlx-audio
+misaki==0.9.4
+mlx==0.32.4
+mlx-audio==0.6.5
+numpy==2.5.4
+scipy==1.18.1
+soundfile==0.14.0

@@ -1,0 +1,60 @@
+# --- Personal data: never commit ---
+# Voice recordings, transcripts, cloned-voice audio, drop folder, worker log
+/voices/
+# Generated audio comparisons (may include cloned voices; rebuild with scripts/tts_audition.py + tts_page.py)
+/tts_samples/
+# Any other audio / video that ends up in the project
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.oga
+*.opus
+*.aif
+*.aiff
+*.caf
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.wma
+
+# --- Secrets and per-machine settings ---
+.env
+.env.*
+!.env.example
+*.local
+*.local.*
+*.pem
+*.key
+*.p8
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+# The app's settings live in ~/Library/Application Support/SpeakAI; ignore stray copies
+/config.json
+.claude/
+CLAUDE.local.md
+
+# --- Build output and dependencies ---
+/build/
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+.venv*/
+__pycache__/
+*.py[cod]
+*.safetensors
+*.gguf
+
+# --- Logs, macOS, editors ---
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.swp
